@@ -177,7 +177,7 @@ function glyphFor(ch){
 
 /* ---------- text renderer (cached, crisp pixels) ---------- */
 const TC=new Map();
-function cleanText(str){return String(str).replace(/\u00a0/g,' ');}
+function cleanText(str){str=String(str);return str.indexOf('\u00a0')<0?str:str.replace(/\u00a0/g,' ');}
 function textW(str,sc){
   str=cleanText(str);if(!str.length)return 0;
   const p=U*(sc||1);
@@ -463,13 +463,16 @@ function diamond(x,y,size,color){
   R(x-s,y,s*2,s,color);R(x-s*2,y+s,s*4,s,color);
   R(x-s*2,y+s*2,s*4,s,color);R(x-s,y+s*3,s*2,s,color);
 }
-function pixelHeart(x,y,full){
-  const gl=FONT['♥'];
-  for(let r=0;r<7;r++)for(let c=0;c<5;c++)if(gl[r][c]==='1'){
-    ctx.fillStyle=full?C.pink:'#4a1a24';
-    ctx.fillRect(x+c*U,y+r*U,U,U);
-  }
+const HEARTS={};
+function heartImg(full){
+  if(HEARTS[full])return HEARTS[full];
+  const c=document.createElement('canvas');c.width=5*U;c.height=7*U;
+  const g=c.getContext('2d'),gl=FONT['♥'];
+  g.fillStyle=full?C.pink:'#4a1a24';
+  for(let r=0;r<7;r++)for(let k=0;k<5;k++)if(gl[r][k]==='1')g.fillRect(k*U,r*U,U,U);
+  return HEARTS[full]=c;
 }
+function pixelHeart(x,y,full){ctx.drawImage(heartImg(full),x,y);}
 function drawButton(x,y,w,h,label,color,accent,fill,fill2){
   R(x+U*2,y+U*2,w,h,C.ink);
   R(x,y,w,h,fill2||C.redD);
@@ -545,14 +548,11 @@ const Q=[
 ];
 const POOL=["Hamlet","Ophelia","Polonius","Gertrude","Horatio","Marcellus","Macbeth","Lady Macbeth","Romeo","Juliet","Mercutio","Friar Laurence","Lysander","Helena","Puck","Prospero","Ariel","Miranda","Antonio","Trinculo","Iago","Cassio","King Lear","Edgar","Shylock","Portia","Prince of Morocco","Julius Caesar","Mark Antony","Cassius","Soothsayer","Three Witches","Richard","Falstaff","King Henry IV","King Henry V","Malvolio","Orsino","Olivia","Jaques","Duke Senior","Enobarbus","Countess","Lucio","Pistol"];
 const COLORS=[C.bright,C.blue,C.pink,C.lime,C.purple,C.orange,C.teal];
-const DIFF={easy:{label:"EASY",lives:10,speed:.65},normal:{label:"NORMAL",lives:5,speed:1},hard:{label:"HARD",lives:2,speed:1.45}};
-const PLAYS={"Romeu e Julieta":"Romeo and Juliet","Ricardo III":"Richard III","Júlio César":"Julius Caesar","O Mercador de Veneza":"The Merchant of Venice","Sonho de uma Noite de Verão":"A Midsummer Night’s Dream","A Tempestade":"The Tempest","Otelo":"Othello","Rei Lear":"King Lear"};
-const stage=()=>s.hits<5?'easy':s.hits<12?'normal':'hard';
 /* Speed ramps smoothly with hits (no steps) and is capped; GAP is the minimum free lane between names that threaten the player at the same time. */
 const SPEED_START=.65,SPEED_STEP=.05,SPEED_MAXMUL=1.5,SPEED_CAP=440,GAP=100;
 const speedMul=()=>Math.min(SPEED_MAXMUL,SPEED_START+s.hits*SPEED_STEP);
 
-let s={mode:'menu',score:0,lives:10,level:1,streak:0,hits:0,names:[],px:W/2,vx:0,target:null,q:null,bag:[],spawn:0,msg:null,t:0,best:0,moving:false,parts:[],pops:[],shake:0,shareMsg:null,shareT:0,qAge:0};
+let s={mode:'menu',score:0,lives:10,level:1,streak:0,hits:0,names:[],px:W/2,vx:0,q:null,bag:[],spawn:0,msg:null,t:0,best:0,moving:false,parts:[],pops:[],shake:0,shareMsg:null,shareT:0,qAge:0};
 try{s.best=+localStorage.getItem('bardBest')||0}catch(e){}
 const keys={};
 let paused=false,catchingUp=false;
@@ -575,10 +575,10 @@ function tone(f,at,dur,type,vol,f2){
 function buzz(pattern){
   try{if(navigator.vibrate)navigator.vibrate(pattern);}catch(e){}
 }
+const VIBES={good:18,level:[25,35,25],bad:[55,40,55],miss:35,over:[90,60,140]};
 function sfx(n){
   if(catchingUp)return;   // silent while replaying time spent away from the tab
-  const V={good:18,level:[25,35,25],bad:[55,40,55],miss:35,over:[90,60,140]};
-  if(V[n])buzz(V[n]);
+  if(VIBES[n])buzz(VIBES[n]);
   if(muted||!audio())return;
   try{
     if(n==='good'){const k=1+Math.min(s.streak,8)*.05;tone(660*k,0,.1,'square',.12);tone(990*k,.09,.18,'triangle',.16);}
@@ -606,7 +606,7 @@ function nextQuote(){
 }
 function start(){
   sfx('start');
-  Object.assign(s,{mode:'play',score:0,lives:10,level:1,streak:0,hits:0,names:[],px:W/2,vx:0,target:null,spawn:.3,msg:null,parts:[],pops:[],shake:0,shareMsg:null,shareT:0,qAge:0});
+  Object.assign(s,{mode:'play',score:0,lives:10,level:1,streak:0,hits:0,names:[],px:W/2,vx:0,spawn:.3,msg:null,parts:[],pops:[],shake:0,shareMsg:null,shareT:0,qAge:0});
   holds.clear();pend.l=pend.r=false;
   nextQuote();
 }
@@ -656,7 +656,7 @@ function loseLife(txt,shake){
   s.lives--;s.streak=0;flash(txt,C.pink);sfx(txt[0]==='✗'?'bad':'miss');
   if(shake)s.shake=Math.max(s.shake,6);
   if(s.lives<=0){
-    s.lives=0;s.mode='over';s.names=[];s.target=null;sfx('over');s.shareMsg=null;s.shareT=0;
+    s.lives=0;s.mode='over';s.names=[];sfx('over');s.shareMsg=null;s.shareT=0;
     burst(s.px,PY-60,C.pink,24);
     if(s.score>s.best){s.best=s.score;try{localStorage.setItem('bardBest',s.best)}catch(e){}}
   }
@@ -680,7 +680,6 @@ function update(dt){
   const right=!!(keys.arrowright||keys.d||pend.r||touchHeld(1));
   pend.l=pend.r=false;
   const dir=(right?1:0)-(left?1:0);
-  s.target=null;
   if(dir!==0){
     s.vx+=dir*MOVE_ACC*dt;
     s.vx=Math.max(-MOVE_MAX,Math.min(MOVE_MAX,s.vx));
@@ -709,7 +708,7 @@ function update(dt){
         s.score+=pts;
         burst(n.x,n.y+n.len*.5,C.bright,10);
         pop(n.x,n.y+n.len*.5,'+'+pts,C.bright);
-        flash("✓ "+n.text.toUpperCase()+" — "+(PLAYS[s.q[2]]||s.q[2]).toUpperCase(),C.green);
+        flash("✓ "+n.text.toUpperCase()+" — "+s.q[2].toUpperCase(),C.green);
         if(s.hits%4===0)s.level++;
         sfx(s.hits%4===0?'level':'good');
         nextQuote();
@@ -743,7 +742,7 @@ function drawMotes(){
 }
 function drawNames(){
   for(const n of s.names){
-    const rec=textImage(n.text,n.c,1,C.ink);
+    const rec=n.rec||(n.rec=textImage(n.text,n.c,1,C.ink));
     ctx.save();
     ctx.translate(S(n.x),S(n.y));
     ctx.rotate(Math.PI/2);
@@ -771,12 +770,20 @@ function drawHUD(){
   drawMute();
 }
 const QW={q:null,lines:null};
+const QPANEL=document.createElement('canvas');QPANEL.width=W;QPANEL.height=80;
+(function(){
+  const g=QPANEL.getContext('2d');
+  g.fillStyle=C.bg0;g.fillRect(0,0,W,80);
+  g.fillStyle=C.goldD;g.fillRect(0,0,W,U);g.fillRect(0,78,W,U);
+  g.fillStyle='rgba(255,255,255,.018)';
+  for(let y=4;y<78;y+=8)g.fillRect(0,y,W,U);
+  g.fillStyle=C.gold;
+  for(const x of [18,W-18])for(const y of [6,72]){   // the four small diamonds
+    g.fillRect(x-2,y,4,2);g.fillRect(x-4,y+2,8,2);g.fillRect(x-4,y+4,8,2);g.fillRect(x-2,y+6,4,2);
+  }
+})();
 function drawQuote(){
-  R(0,56,W,80,C.bg0);
-  R(0,56,W,U,C.goldD);R(0,134,W,U,C.goldD);
-  for(let y=60;y<134;y+=8)R(0,y,W,U,'rgba(255,255,255,.018)');
-  diamond(18,62,1,C.gold);diamond(W-18,62,1,C.gold);
-  diamond(18,128,1,C.gold);diamond(W-18,128,1,C.gold);
+  ctx.drawImage(QPANEL,0,56);
   if(s.q&&s.mode==='play'){
     if(QW.q!==s.q){QW.q=s.q;QW.lines=wrapText("“"+s.q[0]+"”",548,1);}
     const lines=QW.lines;
@@ -918,7 +925,7 @@ function endHold(e){holds.delete(e.pointerId);}
 function releaseAll(){
   holds.clear();pend.l=pend.r=false;
   for(const k in keys)keys[k]=false;
-  s.target=null;s.vx=0;
+  s.vx=0;
 }
 const MOVE_KEYS={arrowleft:1,arrowright:1,a:1,d:1};
 addEventListener('keydown',e=>{
@@ -993,7 +1000,7 @@ window.__bard={
   state:s,Q:Q,POOL:POOL,palette:C,font:FONT,
   draw:draw,update:update,start:start,nextQuote:nextQuote,spawn:spawn,flash:flash,
   burst:burst,pop:pop,text:drawText,textW:textW,textImage:textImage,sprite:drawBardSprite,
-  rank:rankFor,stage:stage,setPaused:v=>{paused=!!v},
+  rank:rankFor,setPaused:v=>{paused=!!v},
   setQuote:i=>{s.q=Q[i];s.qAge=0;},render:draw
 };
 </script>
