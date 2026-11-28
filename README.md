@@ -177,8 +177,6 @@ Everything lives in `index.html`. Look for these pieces near the top of the scri
 
 - **`POOL`**: every character name that can fall. The `character` of each quote must also appear here, spelled exactly the same way.
 - **`SPEED_START`**, **`SPEED_STEP`**, **`SPEED_MAXMUL`** and **`SPEED_CAP`**: how the speed multiplier grows with every correct catch, its maximum, and the top speed of any name. Tweak these to rebalance the game. **`GAP`** is the minimum horizontal distance between names that can reach the player at the same time.
-- **`DIFF`** and **`stage()`**: the old Easy/Normal/Hard stages. They no longer affect gameplay and are kept only for compatibility with the `window.__bard` debug hook.
-- **`PLAYS`**: maps alternative play titles (currently Portuguese ones) to the English names shown after a correct catch. The built-in quotes already use English titles, so it only matters if you add entries with other titles. Titles that are not in this map are shown as written.
 - **`SHARE_URL`** and **`shareScore()`**: the link and message used by the share button on the game-over screen.
 - **`FS`**, **`FONT`** and **`textImage()`**: the 5×7 bitmap font. Add a glyph to `FS` (seven rows of five `0`/`1` bits) if you add text with a new symbol.
 - **`BARD`** and **`BP`**: the Shakespeare sprite, drawn as a character map plus a palette. **`C`** is the full pixel-art palette.

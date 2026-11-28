@@ -46,10 +46,9 @@ const C={
   ink:'#0b0508',bg0:'#140a0e',bg1:'#1a0d13',bg2:'#211017',bg3:'#2a151c',
   wine:'#4a1620',wineD:'#3a1018',wineL:'#5e1b29',red:'#7a1f30',redD:'#551525',redL:'#a02c42',
   gold:'#c9a24a',goldD:'#6b4a22',goldL:'#e0b44c',bright:'#ffd166',
-  parchment:'#f3e6c8',parchD:'#b5a584',cream:'#f6f0e0',ruffD:'#cfc2a4',
+  parchment:'#f3e6c8',parchD:'#b5a584',cream:'#f6f0e0',
   green:'#8fe388',blue:'#9ad1ff',pink:'#ff9aa8',lime:'#b9f27c',purple:'#d7a8ff',orange:'#ffb36b',teal:'#7ff0d4',
-  skin:'#f0c9a0',skinD:'#d9a982',hair:'#4a3222',hairD:'#2b1d1d',
-  white:'#ffffff',black:'#000000'
+  hair:'#4a3222'
 };
 const S=v=>Math.round(v/U)*U;
 
@@ -544,14 +543,11 @@ const Q=[
 ];
 const POOL=["Hamlet","Ophelia","Polonius","Gertrude","Horatio","Marcellus","Macbeth","Lady Macbeth","Romeo","Juliet","Mercutio","Friar Laurence","Lysander","Helena","Puck","Prospero","Ariel","Miranda","Antonio","Trinculo","Iago","Cassio","King Lear","Edgar","Shylock","Portia","Prince of Morocco","Julius Caesar","Mark Antony","Cassius","Soothsayer","Three Witches","Richard","Falstaff","King Henry IV","King Henry V","Malvolio","Orsino","Olivia","Jaques","Duke Senior","Enobarbus","Countess","Lucio","Pistol"];
 const COLORS=[C.bright,C.blue,C.pink,C.lime,C.purple,C.orange,C.teal];
-const DIFF={easy:{label:"EASY",lives:10,speed:.65},normal:{label:"NORMAL",lives:5,speed:1},hard:{label:"HARD",lives:2,speed:1.45}};
-const PLAYS={"Romeu e Julieta":"Romeo and Juliet","Ricardo III":"Richard III","Júlio César":"Julius Caesar","O Mercador de Veneza":"The Merchant of Venice","Sonho de uma Noite de Verão":"A Midsummer Night’s Dream","A Tempestade":"The Tempest","Otelo":"Othello","Rei Lear":"King Lear"};
-const stage=()=>s.hits<5?'easy':s.hits<12?'normal':'hard';
 /* Speed ramps smoothly with hits (no steps) and is capped; GAP is the minimum free lane between names that threaten the player at the same time. */
 const SPEED_START=.65,SPEED_STEP=.05,SPEED_MAXMUL=1.5,SPEED_CAP=440,GAP=100;
 const speedMul=()=>Math.min(SPEED_MAXMUL,SPEED_START+s.hits*SPEED_STEP);
 
-let s={mode:'menu',score:0,lives:10,level:1,streak:0,hits:0,names:[],px:W/2,vx:0,target:null,q:null,bag:[],spawn:0,msg:null,t:0,best:0,moving:false,parts:[],pops:[],shake:0,shareMsg:null,shareT:0,qAge:0};
+let s={mode:'menu',score:0,lives:10,level:1,streak:0,hits:0,names:[],px:W/2,vx:0,q:null,bag:[],spawn:0,msg:null,t:0,best:0,moving:false,parts:[],pops:[],shake:0,shareMsg:null,shareT:0,qAge:0};
 try{s.best=+localStorage.getItem('bardBest')||0}catch(e){}
 const keys={};
 let paused=false,catchingUp=false;
@@ -605,7 +601,7 @@ function nextQuote(){
 }
 function start(){
   sfx('start');
-  Object.assign(s,{mode:'play',score:0,lives:10,level:1,streak:0,hits:0,names:[],px:W/2,vx:0,target:null,spawn:.3,msg:null,parts:[],pops:[],shake:0,shareMsg:null,shareT:0,qAge:0});
+  Object.assign(s,{mode:'play',score:0,lives:10,level:1,streak:0,hits:0,names:[],px:W/2,vx:0,spawn:.3,msg:null,parts:[],pops:[],shake:0,shareMsg:null,shareT:0,qAge:0});
   holds.clear();pend.l=pend.r=false;
   nextQuote();
 }
@@ -655,7 +651,7 @@ function loseLife(txt,shake){
   s.lives--;s.streak=0;flash(txt,C.pink);sfx(txt[0]==='✗'?'bad':'miss');
   if(shake)s.shake=Math.max(s.shake,6);
   if(s.lives<=0){
-    s.lives=0;s.mode='over';s.names=[];s.target=null;sfx('over');s.shareMsg=null;s.shareT=0;
+    s.lives=0;s.mode='over';s.names=[];sfx('over');s.shareMsg=null;s.shareT=0;
     burst(s.px,PY-60,C.pink,24);
     if(s.score>s.best){s.best=s.score;try{localStorage.setItem('bardBest',s.best)}catch(e){}}
   }
@@ -679,7 +675,6 @@ function update(dt){
   const right=!!(keys.arrowright||keys.d||pend.r||touchHeld(1));
   pend.l=pend.r=false;
   const dir=(right?1:0)-(left?1:0);
-  s.target=null;
   if(dir!==0){
     s.vx+=dir*MOVE_ACC*dt;
     s.vx=Math.max(-MOVE_MAX,Math.min(MOVE_MAX,s.vx));
@@ -708,7 +703,7 @@ function update(dt){
         s.score+=pts;
         burst(n.x,n.y+n.len*.5,C.bright,10);
         pop(n.x,n.y+n.len*.5,'+'+pts,C.bright);
-        flash("✓ "+n.text.toUpperCase()+" — "+(PLAYS[s.q[2]]||s.q[2]).toUpperCase(),C.green);
+        flash("✓ "+n.text.toUpperCase()+" — "+s.q[2].toUpperCase(),C.green);
         if(s.hits%4===0)s.level++;
         sfx(s.hits%4===0?'level':'good');
         nextQuote();
@@ -917,7 +912,7 @@ function endHold(e){holds.delete(e.pointerId);}
 function releaseAll(){
   holds.clear();pend.l=pend.r=false;
   for(const k in keys)keys[k]=false;
-  s.target=null;s.vx=0;
+  s.vx=0;
 }
 const MOVE_KEYS={arrowleft:1,arrowright:1,a:1,d:1};
 addEventListener('keydown',e=>{
@@ -992,7 +987,7 @@ window.__bard={
   state:s,Q:Q,POOL:POOL,palette:C,font:FONT,
   draw:draw,update:update,start:start,nextQuote:nextQuote,spawn:spawn,flash:flash,
   burst:burst,pop:pop,text:drawText,textW:textW,textImage:textImage,sprite:drawBardSprite,
-  rank:rankFor,stage:stage,setPaused:v=>{paused=!!v},
+  rank:rankFor,setPaused:v=>{paused=!!v},
   setQuote:i=>{s.q=Q[i];s.qAge=0;},render:draw
 };
 </script>
